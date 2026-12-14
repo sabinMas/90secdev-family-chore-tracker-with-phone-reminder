@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0f1115">
+<title>Family Chore Tracker</title>
+<style>
+  :root {
+    --bg: #0f1115;
+    --surface: #181b22;
+    --surface-2: #20242e;
+    --border: #2b303b;
+    --text: #e8ebf0;
+    --muted: #8b93a3;
+    --accent: #5b8cff;
+    --accent-2: #7c5bff;
+    --good: #3ddc97;
+    --gold: #ffcc4d;
+    --danger: #ff5b6e;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-size: 16px;
+    line-height: 1.4;
+    -webkit-font-smoothing: antialiased;
+    padding-bottom: 40px;
+  }
+  .wrap { max-width: 560px; margin: 0 auto; padding: 16px; }
+
+  header { text-align: center; padding: 20px 0 8px; }
+  header h1 { margin: 0; font-size: 1.5rem; letter-spacing: -0.5px; }
+  header h1 span { background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+  .note {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent);
+    color: var(--muted);
+    font-size: 0.8rem;
+    padding: 10px 12px;
+    border-radius: 10px;
+    margin: 8px 0 20px;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px;
+    margin-bottom: 16px;
+  }
+  .card h2 { margin: 0 0 12px; font-size: 1rem; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; font-weight: 600; }
+
+  /* Reward bar */
+  .reward-top { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; }
+  .reward-top .pts { font-size: 1.6rem; font-weight: 700; }
+  .reward-top .goal { color: var(--muted); font-size: 0.85rem; }
+  .bar { height: 14px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+  .bar > div {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    width: 0%;
+    border-radius: 999px;
+    transition: width .4s ease;
+  }
+  .reward-sub { font-size: 0.8rem; color: var(--muted); margin-top: 8px; }
+  .reward-sub b { color: var(--gold); }
+
+  /* Tabs for members */
+  .members { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 8px 12px;
+    border-radius: 999px;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: all .15s;
+  }
+  .chip.active { background: linear-gradient(90deg, var(--accent), var(--accent-2)); border-color: transparent; }
+  .chip .score { background: rgba(0,0,0,.25); padding: 1px 7px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; }
+  .chip .x { color: var(--muted); font-weight: 700; padding: 0 2px; }
+  .chip.active .x { color: #fff; }
+
+  /* Inputs */
+  .row { display: flex; gap: 8px; margin-top: 12px; }
+  input, select, button { font-family: inherit; font-size: 1rem; }
+  input[type=text], input[type=number], select {
+    flex: 1;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 12px;
+    border-radius: 10px;
+    min-width: 0;
+  }
+  input::placeholder { color: var(--muted); }
+  input:focus, select:focus { outline: none; border-color: var(--accent); }
+  .pts-input { max-width: 92px; flex: 0 0 auto; }
+
+  button {
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    padding: 12px 16px;
+    border-radius: 10px;
+    cursor: pointer;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  button:active { transform: scale(.97); }
+  button.ghost { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+
+  /* Chore list */
+  ul { list-style: none; margin: 0; padding: 0; }
+  .chore {
+    display: flex; align-items: center; gap: 12px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+    margin-bottom: 10px;
+  }
+  .chore.done { opacity: 0.55; }
+  .check {
+    flex: 0 0 auto;
+    width: 28px; height: 28px;
+    border-radius: 8px;
+    border: 2px solid var(--border);
+    background: transparent;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; padding: 0;
+    color: transparent;
+    font-size: 16px;
+  }
+  .chore.done .check { background: var(--good); border-color: var(--good); color: #06281b; }
+  .chore .label { flex: 1; min-width: 0; }
+  .chore .label .name { font-weight: 600; }
+  .chore.done .label .name { text-decoration: line-through; }
+  .chore .label .meta { font-size: 0.78rem; color: var(--muted); }
+  .chore .val { color: var(--gold); font-weight: 700; font-size: 0.9rem; }
+  .chore .del { background: none; border: none; color: var(--muted); padding: 4px 6px; font-size: 1.1rem; cursor: pointer; }
+
+  .empty { color: var(--muted); font-size: 0.9rem; text-align: center; padding: 16px 0; }
+
+  /* Leaderboard */
+  .lb { }
+  .lb li {
+    display: flex; align-items: center; gap: 12px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 12px;
+    margin-bottom: 8px;
+  }
+  .lb li.leader { border-color: var(--gold); background: linear-gradient(90deg, rgba(255,204,77,.12), var(--surface-2)); }
+  .lb .rank { flex: 0 0 auto; width: 26px; text-align: center; font-weight: 700; color: var(--muted); font-size: 0.95rem; }
+  .lb li.leader .rank { color: var(--gold); }
+  .lb .who { flex: 1; min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lb .crown { margin-left: 4px; }
+  .lb .mini-bar { flex: 0 0 72px; height: 8px; background: var(--bg); border-radius: 999px; overflow: hidden; }
+  .lb .mini-bar > div { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); border-radius: 999px; transition: width .4s ease; }
+  .lb li.leader .mini-bar > div { background: linear-gradient(90deg, var(--gold), #ffb020); }
+  .lb .lb-pts { flex: 0 0 auto; color: var(--gold); font-weight: 700; font-size: 0.9rem; min-width: 52px; text-align: right; }
+
+  .footer-actions { display: flex; justify-content: center; gap: 12px; margin-top: 4px; }
+  .footer-actions button { background: none; color: var(--muted); border: none; font-size: 0.8rem; padding: 6px; }
+  .footer-actions button:hover { color: var(--danger); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>🏠 Family <span>Chore Tracker</span></h1>
+  </header>
+
+  <div class="note">
+    ℹ️ One-device version — everything is saved only in this browser, and it starts with sample data so you can try it right away.
+  </div>
+
+  <!-- Rewards -->
+  <div class="card">
+    <h2>Rewards Progress</h2>
+    <div class="reward-top">
+      <span class="pts"><span id="totalPts">0</span> pts</span>
+      <span class="goal">goal: <span id="goalPts">0</span></span>
+    </div>
+    <div class="bar"><div id="barFill"></div></div>
+    <div class="reward-sub" id="rewardMsg"></div>
+    <div class="row">
+      <input type="text" id="rewardName" placeholder="Reward name (e.g. Movie night)">
+      <input type="number" id="rewardGoal" class="pts-input" placeholder="Goal" min="1">
+      <button id="saveReward">Set</button>
+    </div>
+  </div>
+
+  <!-- Leaderboard -->
+  <div class="card">
+    <h2>🏆 Weekly Leaderboard</h2>
+    <ul class="lb" id="leaderboard"></ul>
+  </div>
+
+  <!-- Members -->
+  <div class="card">
+    <h2>Family Members</h2>
+    <div class="members" id="memberList"></div>
+    <div class="row">
+      <input type="text" id="memberName" placeholder="Add a family member" maxlength="20">
+      <button id="addMember">Add</button>
+    </div>
+  </div>
+
+  <!-- Chores -->
+  <div class="card">
+    <h2>Chores for <span id="activeName">—</span></h2>
+    <ul id="choreList"></ul>
+    <div class="row">
+      <input type="text" id="choreName" placeholder="New chore" maxlength="40">
+      <input type="number" id="chorePts" class="pts-input" placeholder="Pts" min="1" value="10">
+      <button id="addChore">Add</button>
+    </div>
+  </div>
+
+  <div class="footer-actions">
+    <button id="resetChecks">Uncheck all chores</button>
+    <button id="resetAll">Reset everything</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var KEY = "familyChoreTracker.v1";
+
+  // ---- Sample data (used on first run) ----
+  function sampleData() {
+    return {
+      members: [
+        { id: id(), name: "Mom", chores: [
+          { id: id(), name: "Cook dinner", pts: 20, done: false },
+          { id: id(), name: "Pay bills", pts: 15, done: true }
+        ]},
+        { id: id(), name: "Dad", chores: [
+          { id: id(), name: "Mow the lawn", pts: 25, done: false },
+          { id: id(), name: "Take out trash", pts: 10, done: false }
+        ]},
+        { id: id(), name: "Ava", chores: [
+          { id: id(), name: "Tidy bedroom", pts: 10, done: true },
+          { id: id(), name: "Feed the dog", pts: 5, done: true },
+          { id: id(), name: "Homework", pts: 15, done: false }
+        ]}
+      ],
+      activeId: null,
+      reward: { name: "Pizza & movie night", goal: 100 }
+    };
+  }
+
+  function id() { return Math.random().toString(36).slice(2, 10); }
+
+  // ---- State ----
+  var state = load();
+  if (!state.members.length) { state = sampleData(); }
+  if (!state.activeId || !findMember(state.activeId)) {
+    state.activeId = state.members.length ? state.members[0].id : null;
+  }
+
+  function load() {
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (raw) return JSON.parse(raw);
+    } catch (e) {}
+    return sampleData();
+  }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+  }
+  function findMember(mid) {
+    for (var i = 0; i < state.members.length; i++)
+      if (state.members[i].id === mid) return state.members[i];
+    return null;
+  }
+  function memberPoints(m) {
+    return m.chores.reduce(function (s, c) { return s + (c.done ? c.pts : 0); }, 0);
+  }
+  function totalPoints() {
+    return state.members.reduce(function (s, m) { return s + memberPoints(m); }, 0);
+  }
+
+  // ---- DOM refs ----
+  var $ = function (sel) { return document.querySelector(sel); };
+  var memberList = $("#memberList");
+  var choreList = $("#choreList");
+  var activeName = $("#activeName");
+
+  // ---- Render ----
+  function render() {
+    renderMembers();
+    renderChores();
+    renderLeaderboard();
+    renderReward();
+    save();
+  }
+
+  function renderLeaderboard() {
+    var lb = $("#leaderboard");
+    lb.innerHTML = "";
+    if (!state.members.length) {
+      lb.innerHTML = '<li class="empty">Add family members to see the ranking.</li>';
+      return;
+    }
+    // Rank by points, highest first (stable: keep member order on ties).
+    var ranked = state.members
+      .map(function (m) { return { name: m.name, pts: memberPoints(m) }; })
+      .sort(function (a, b) { return b.pts - a.pts; });
+
+    var top = ranked[0].pts;
+    ranked.forEach(function (r, i) {
+      // Leader(s) = anyone sharing the top score, but only if they've earned points.
+      var isLeader = top > 0 && r.pts === top;
+      var pct = top > 0 ? Math.round((r.pts / top) * 100) : 0;
+      var li = document.createElement("li");
+      if (isLeader) li.className = "leader";
+      li.innerHTML =
+        '<span class="rank">' + (i + 1) + '</span>' +
+        '<span class="who"></span>' +
+        '<span class="mini-bar"><div style="width:' + pct + '%"></div></span>' +
+        '<span class="lb-pts">' + r.pts + ' pt' + (r.pts === 1 ? '' : 's') + '</span>';
+      var who = li.querySelector(".who");
+      who.textContent = r.name;
+      if (isLeader) {
+        var crown = document.createElement("span");
+        crown.className = "crown";
+        crown.textContent = "👑";
+        who.appendChild(crown);
+      }
+      lb.appendChild(li);
+    });
+  }
+
+  function renderMembers() {
+    memberList.innerHTML = "";
+    state.members.forEach(function (m) {
+      var chip = document.createElement("div");
+      chip.className = "chip" + (m.id === state.activeId ? " active" : "");
+      chip.innerHTML =
+        '<span class="label-txt"></span>' +
+        '<span class="score"></span>' +
+        '<span class="x" title="Remove">&times;</span>';
+      chip.querySelector(".label-txt").textContent = m.name;
+      chip.querySelector(".score").textContent = memberPoints(m);
+      chip.querySelector(".label-txt").onclick = function () { setActive(m.id); };
+      chip.querySelector(".score").onclick = function () { setActive(m.id); };
+      chip.querySelector(".x").onclick = function (e) { e.stopPropagation(); removeMember(m.id); };
+      memberList.appendChild(chip);
+    });
+  }
+
+  function renderChores() {
+    var m = findMember(state.activeId);
+    choreList.innerHTML = "";
+    if (!m) {
+      activeName.textContent = "—";
+      choreList.innerHTML = '<li class="empty">Add a family member to start assigning chores.</li>';
+      return;
+    }
+    activeName.textContent = m.name;
+    if (!m.chores.length) {
+      choreList.innerHTML = '<li class="empty">No chores yet. Add one below!</li>';
+      return;
+    }
+    m.chores.forEach(function (c) {
+      var li = document.createElement("li");
+      li.className = "chore" + (c.done ? " done" : "");
+      li.innerHTML =
+        '<button class="check" aria-label="Toggle done">&#10003;</button>' +
+        '<div class="label"><div class="name"></div>' +
+        '<div class="meta">' + c.pts + ' pts' + (c.done ? ' · earned ✓' : '') + '</div></div>' +
+        '<span class="val">+' + c.pts + '</span>' +
+        '<button class="del" aria-label="Delete">&times;</button>';
+      li.querySelector(".name").textContent = c.name;
+      li.querySelector(".check").onclick = function () { toggleChore(m.id, c.id); };
+      li.querySelector(".del").onclick = function () { removeChore(m.id, c.id); };
+      choreList.appendChild(li);
+    });
+  }
+
+  function renderReward() {
+    var total = totalPoints();
+    var goal = state.reward.goal || 0;
+    var pct = goal > 0 ? Math.min(100, Math.round((total / goal) * 100)) : 0;
+    $("#totalPts").textContent = total;
+    $("#goalPts").textContent = goal;
+    $("#barFill").style.width = pct + "%";
+    var msg = $("#rewardMsg");
+    var name = state.reward.name || "your reward";
+    if (goal > 0 && total >= goal) {
+      msg.innerHTML = "🎉 Goal reached! Time for <b>" + escapeHtml(name) + "</b>.";
+    } else if (goal > 0) {
+      msg.innerHTML = (goal - total) + " pts to go until <b>" + escapeHtml(name) + "</b>.";
+    } else {
+      msg.innerHTML = "Set a reward goal to track progress.";
+    }
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+
+  // ---- Actions ----
+  function setActive(mid) { state.activeId = mid; render(); }
+
+  function addMember() {
+    var inp = $("#memberName");
+    var name = inp.value.trim();
+    if (!name) return;
+    var m = { id: id(), name: name, chores: [] };
+    state.members.push(m);
+    state.activeId = m.id;
+    inp.value = "";
+    render();
+  }
+
+  function removeMember(mid) {
+    var m = findMember(mid);
+    if (!m) return;
+    if (!confirm('Remove "' + m.name + '" and their chores?')) return;
+    state.members = state.members.filter(function (x) { return x.id !== mid; });
+    if (state.activeId === mid) {
+      state.activeId = state.members.length ? state.members[0].id : null;
+    }
+    render();
+  }
+
+  function addChore() {
+    var m = findMember(state.activeId);
+    if (!m) { alert("Add a family member first."); return; }
+    var nameInp = $("#choreName");
+    var ptsInp = $("#chorePts");
+    var name = nameInp.value.trim();
+    var pts = parseInt(ptsInp.value, 10);
+    if (!name) return;
+    if (!pts || pts < 1) pts = 1;
+    m.chores.push({ id: id(), name: name, pts: pts, done: false });
+    nameInp.value = "";
+    ptsInp.value = "10";
+    render();
+  }
+
+  function toggleChore(mid, cid) {
+    var m = findMember(mid);
+    if (!m) return;
+    m.chores.forEach(function (c) { if (c.id === cid) c.done = !c.done; });
+    render();
+  }
+
+  function removeChore(mid, cid) {
+    var m = findMember(mid);
+    if (!m) return;
+    m.chores = m.chores.filter(function (c) { return c.id !== cid; });
+    render();
+  }
+
+  function saveReward() {
+    var name = $("#rewardName").value.trim();
+    var goal = parseInt($("#rewardGoal").value, 10);
+    if (name) state.reward.name = name;
+    if (goal && goal > 0) state.reward.goal = goal;
+    $("#rewardName").value = "";
+    $("#rewardGoal").value = "";
+    render();
+  }
+
+  // ---- Wire up ----
+  $("#addMember").onclick = addMember;
+  $("#memberName").addEventListener("keydown", function (e) { if (e.key === "Enter") addMember(); });
+
+  $("#addChore").onclick = addChore;
+  $("#choreName").addEventListener("keydown", function (e) { if (e.key === "Enter") addChore(); });
+  $("#chorePts").addEventListener("keydown", function (e) { if (e.key === "Enter") addChore(); });
+
+  $("#saveReward").onclick = saveReward;
+
+  $("#resetChecks").onclick = function () {
+    if (!confirm("Uncheck all chores for everyone?")) return;
+    state.members.forEach(function (m) { m.chores.forEach(function (c) { c.done = false; }); });
+    render();
+  };
+
+  $("#resetAll").onclick = function () {
+    if (!confirm("Erase everything and restore sample data?")) return;
+    state = sampleData();
+    state.activeId = state.members[0].id;
+    render();
+  };
+
+  // Placeholder prefill for reward inputs
+  $("#rewardName").placeholder = state.reward.name || "Reward name";
+  $("#rewardGoal").placeholder = state.reward.goal || "Goal";
+
+  render();
+})();
+</script>
+</body>
+</html>
